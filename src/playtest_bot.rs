@@ -54,6 +54,16 @@ pub fn play(game_data: &GameData, scenario: &str) -> Outcome {
         objectives::update_victory_and_defeat(&mut state, game_data);
         if state.time_elapsed >= bot.next_think {
             bot.next_think += THINK_EVERY_SECONDS;
+            if (state.time_elapsed as u32) % 30 < THINK_EVERY_SECONDS as u32 {
+                eprintln!(
+                    "  t={:.0} army={} heroes={} heart={:.0} gold={}",
+                    state.time_elapsed,
+                    army_size(&state),
+                    state.entities.heroes().count(),
+                    state.dungeon_heart_health,
+                    state.player.gold
+                );
+            }
             bot.think(&mut state, game_data, target);
         }
     }
@@ -191,10 +201,10 @@ impl Bot {
     }
 
     fn build(&mut self, state: &mut GameState, game_data: &GameData) {
-        // Lair and hatchery first, then the spawner that brings creatures in
-        // (they would otherwise never arrive), then the rest of the rooms.
+        // The spawner goes first: it is cheap, and until it exists no creature
+        // arrives. The rooms follow.
         let mut order: Vec<&'static str> = BUILD_ORDER.to_vec();
-        order.insert(2, "spawner");
+        order.insert(0, "spawner");
         for room in order {
             if self.built.contains(&room) {
                 continue;
