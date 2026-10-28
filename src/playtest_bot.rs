@@ -59,7 +59,8 @@ pub fn play(game_data: &GameData, scenario: &str) -> Outcome {
     }
 
     eprintln!(
-        "  trace {scenario}: built={:?} spawner={} gold={} claimed_floor={} free_floor={} imps={}",
+        "  trace {scenario}: warned={:?} built={:?} spawner={} gold={} claimed_floor={} free_floor={} imps={}",
+        state.player.warned_keys,
         bot.built,
         bot.spawner_placed,
         state.player.gold,
@@ -133,8 +134,11 @@ impl Bot {
     fn think(&mut self, state: &mut GameState, game_data: &GameData, target: Option<TilePos>) {
         self.dig(state, game_data, target);
         self.build(state, game_data);
+        // Until the army is big enough to leave, it holds the heart.
         if army_size(state) >= ARMY_BEFORE_ATTACK {
             state.attack_marker = target;
+        } else if state.defend_marker.is_none() {
+            state.defend_marker = state.find_dungeon_heart_position();
         }
     }
 
