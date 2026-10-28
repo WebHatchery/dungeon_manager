@@ -14,6 +14,8 @@ mod state;
 mod ui;
 
 #[cfg(test)]
+mod playtest_bot;
+#[cfg(test)]
 mod combat_tests;
 #[cfg(test)]
 mod command_aura_tests;
