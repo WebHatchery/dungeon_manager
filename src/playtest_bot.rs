@@ -109,7 +109,7 @@ pub fn play(game_data: &GameData, scenario: &str) -> Outcome {
 }
 
 /// Where the army should go: the hero base if there is one, else a rival heart.
-fn objective_target(state: &GameState) -> Option<TilePos> {
+pub(crate) fn objective_target(state: &GameState) -> Option<TilePos> {
     if state.hero_base.enabled {
         return Some(state.hero_base.position);
     }
@@ -127,7 +127,7 @@ fn objective_target(state: &GameState) -> Option<TilePos> {
         .map(|entity| entity.pos)
 }
 
-fn army_size(state: &GameState) -> usize {
+pub(crate) fn army_size(state: &GameState) -> usize {
     state
         .entities
         .all()

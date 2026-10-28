@@ -14,6 +14,8 @@ mod state;
 mod ui;
 
 #[cfg(test)]
+mod demo_keeper;
+#[cfg(test)]
 mod playtest_bot;
 #[cfg(test)]
 mod combat_tests;
