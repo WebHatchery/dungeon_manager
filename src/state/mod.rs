@@ -1,6 +1,6 @@
 pub mod camera_state;
-pub mod campaign_store;
 mod campaign_flow;
+pub mod campaign_store;
 mod combat_tick;
 pub mod drag_selection;
 pub mod dungeon;

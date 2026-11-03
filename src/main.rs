@@ -14,13 +14,11 @@ mod state;
 mod ui;
 
 #[cfg(test)]
-mod demo_keeper;
-#[cfg(test)]
-mod playtest_bot;
-#[cfg(test)]
 mod combat_tests;
 #[cfg(test)]
 mod command_aura_tests;
+#[cfg(test)]
+mod demo_keeper;
 #[cfg(test)]
 mod grafting_tests;
 #[cfg(test)]
@@ -37,6 +35,8 @@ mod mining_tests;
 mod mutation_tests;
 #[cfg(test)]
 mod player_feedback_tests;
+#[cfg(test)]
+mod playtest_bot;
 #[cfg(test)]
 mod room_mood_tests;
 #[cfg(test)]
@@ -339,10 +339,12 @@ impl Game {
                     // mission objectives panel that the tutorial otherwise hides.
                     if scene == "objectives" {
                         if let Some(campaign) = data.campaigns.get("deep_dominion") {
-                            let mut progress = crate::data::campaign::CampaignProgress::new(campaign);
+                            let mut progress =
+                                crate::data::campaign::CampaignProgress::new(campaign);
                             progress.complete_mission(campaign, "dark_beginnings");
                             progress.select_mission(campaign, "blood_and_iron");
-                            if let Some(mut staged) = GameState::new_for_campaign_progress(data, progress)
+                            if let Some(mut staged) =
+                                GameState::new_for_campaign_progress(data, progress)
                             {
                                 staged.tutorial.intro_dismissed = true;
                                 game_state = staged;
@@ -356,11 +358,13 @@ impl Game {
                     }
                     if scene == "campaign_end" {
                         if let Some(campaign) = data.campaigns.get("deep_dominion") {
-                            let mut progress = crate::data::campaign::CampaignProgress::new(campaign);
+                            let mut progress =
+                                crate::data::campaign::CampaignProgress::new(campaign);
                             for mission in &campaign.missions {
                                 progress.complete_mission(campaign, &mission.id);
                             }
-                            if let Some(staged) = GameState::new_for_campaign_progress(data, progress)
+                            if let Some(staged) =
+                                GameState::new_for_campaign_progress(data, progress)
                             {
                                 game_state.campaign_progress = staged.campaign_progress;
                             }

@@ -446,9 +446,18 @@ pub fn draw_game_over_screen(state: &GameState, game_data: Option<&GameData>) {
     if let Some(lines) = epilogue {
         let wrap_width = (screen_width() - 60.0).min(860.0);
         let mut y = screen_center_y + 20.0;
-        for line in lines.iter().flat_map(|line| wrap_text(line, wrap_width, 18.0)) {
+        for line in lines
+            .iter()
+            .flat_map(|line| wrap_text(line, wrap_width, 18.0))
+        {
             let dims = measure_ui_text(&line, None, 18, 1.0);
-            draw_ui_text(&line, screen_center_x - dims.width / 2.0, y, 18.0, LIGHTGRAY);
+            draw_ui_text(
+                &line,
+                screen_center_x - dims.width / 2.0,
+                y,
+                18.0,
+                LIGHTGRAY,
+            );
             y += 22.0;
         }
     }
