@@ -22,3 +22,6 @@ docs/verification/_tmp/
 /results.json
 /save_slot_1.json
 /saves/
+
+# Python bytecode from the Blender model scripts
+__pycache__/

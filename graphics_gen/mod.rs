@@ -74,17 +74,10 @@ pub fn generate_all_graphics() {
     println!("--- Generating Tiles ---");
     generate_tile_sprites();
 
-    println!("\n--- Generating Monster Sprites ---");
-    generate_monster_sprites();
-
-    println!("\n--- Generating Hero Sprites ---");
-    generate_hero_sprites();
-
-    println!("\n--- Generating Building Sprites ---");
-    generate_building_sprites();
-
-    println!("\n--- Generating Projectile Sprites ---");
-    projectiles::generate_projectile_sprites();
+    // Monsters, heroes, hero buildings and projectiles are no longer drawn
+    // here: they are rendered from 3D models by `scripts/build_models.py`
+    // (headless Blender). Calling the old generators below would overwrite
+    // that art with the superseded procedural sprites.
 
     println!(
         "

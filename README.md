@@ -30,6 +30,19 @@ Keep the dungeon heart alive while growing a self-sustaining underground empire 
 
 In-development dungeon management with digging, rooms, creatures, needs, resources, combat pressure, and defense planning.
 
+## Art
+
+Two generators write the art under `assets/`; both are run by hand and their output is committed.
+
+- **Units, hero buildings and projectiles** are 3D models built from mesh primitives and rendered to sprites by headless Blender 5.0. Models live in `scripts/blender_models/` (`monsters.py`, `heroes.py`, `buildings.py`, `projectiles.py`, on the shared `kit.py`); a new creature is one decorated function there.
+
+  ```powershell
+  & "C:\Program Files\Blender Foundation\Blender 5.0\blender.exe" -b --factory-startup -P scripts/build_models.py
+  ```
+
+  Append `-- --only orc,knight` or `-- --category heroes` to rebuild a subset, `-- --sheet <file.png>` for a contact sheet, and `-- --glb <dir>` to also export the meshes as `.glb`.
+- **Tiles, rooms, traps and the window icon** are still drawn procedurally by `cargo run --bin build_graphics` (`graphics_gen/`).
+
 ## Documentation
 
 - `docs/gdd.md` — game design document.
