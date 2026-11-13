@@ -1,11 +1,13 @@
 use crate::sprite_variation::build_variation_cache;
+use crate::ui::models::ModelCache;
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::sprite::SpriteVariationCache;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-const ASSET_PACKS: [&str; 4] = [
+const ASSET_PACKS: [&str; 5] = [
+    "assets/models.zip",
     "assets/tiles.zip",
     "assets/sprites.zip",
     "assets/icons.zip",
@@ -25,6 +27,9 @@ pub struct GraphicsCache {
     pub hero_textures: HashMap<String, Texture2D>,
     pub ui_textures: HashMap<String, Texture2D>,
     pub projectile_textures: HashMap<String, Texture2D>,
+    /// The 3D models drawn in the world. The unit and building textures above
+    /// remain as 2D portraits and as the fallback for anything unmodelled.
+    pub models: ModelCache,
     /// Cache for runtime-generated sprite variations (uses RefCell for interior mutability)
     variation_cache: RefCell<SpriteVariationCache>,
 }
@@ -38,6 +43,7 @@ impl GraphicsCache {
             hero_textures: HashMap::new(),
             ui_textures: HashMap::new(),
             projectile_textures: HashMap::new(),
+            models: ModelCache::new(),
             variation_cache: RefCell::new(build_variation_cache()),
         }
     }
@@ -91,6 +97,8 @@ impl GraphicsCache {
         let mut loader = PackedTextureLoader::new().await;
 
         let placeholder = missing_texture();
+
+        cache.models = ModelCache::load_all(&loader.assets, game_data).await;
 
         // Load tile textures. The manifest is derived from the content data
         // rather than listed here, so shipping a tile, room or trap is enough

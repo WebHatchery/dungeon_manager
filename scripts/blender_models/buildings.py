@@ -195,17 +195,20 @@ def armory():
 @model("buildings", "hero_wall", yaw=20)
 def hero_wall():
     stone, dark = M((158, 152, 140), "stone"), M((116, 112, 104), "stone")
-    box(stone, (0, 0, 0.6), (1.8, 0.7, 1.2))
-    box(dark, (0, 0, 1.23), (1.9, 0.8, 0.08))
-    crenels(stone, (0, 0, 1.27), 1.9, 0.8, n=5, s=0.16, h=0.2)
-    box(dark, (0, -0.36, 0.08), (1.86, 0.06, 0.16))
-    for r in range(4):  # masonry
-        for c in range(4):
-            x = -0.68 + c * 0.45 + (0.22 if r % 2 else 0)
-            if abs(x) < 0.85:
-                box(dark, (x, -0.352, 0.3 + r * 0.24), (0.02, 0.02, 0.2))
-        box(dark, (0, -0.352, 0.2 + r * 0.24), (1.8, 0.02, 0.02))
-    box(DARK, (0, -0.36, 0.75), (0.06, 0.03, 0.3))  # arrow slit
+    # Square, and identical on all four sides: wall tiles butt against each
+    # other in any direction and are seen from wherever the camera orbits.
+    box(stone, (0, 0, 0.6), (1.8, 1.8, 1.2))
+    box(dark, (0, 0, 1.23), (1.9, 1.9, 0.08))
+    crenels(stone, (0, 0, 1.27), 1.9, 1.9, n=4, s=0.2, h=0.22)
+    for side in range(4):
+        with at((0, 0, 0), (0, 0, side * 90)):
+            for r in range(4):  # masonry
+                for c in range(4):
+                    x = -0.68 + c * 0.45 + (0.22 if r % 2 else 0)
+                    if abs(x) < 0.85:
+                        box(dark, (x, -0.902, 0.3 + r * 0.24), (0.02, 0.02, 0.2))
+                box(dark, (0, -0.902, 0.2 + r * 0.24), (1.8, 0.02, 0.02))
+            box(DARK, (0, -0.91, 0.75), (0.06, 0.03, 0.3))  # arrow slit
 
 
 @model("buildings", "hero_gate", yaw=20)

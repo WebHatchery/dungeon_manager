@@ -1,6 +1,7 @@
 use crate::data::GameData;
 use crate::state::game_state::GameState;
 use crate::state::tile_state::FogState;
+use crate::ui::models::{seed_tint, Placement};
 use crate::ui::resources::GraphicsCache;
 use macroquad::prelude::*;
 
@@ -19,6 +20,10 @@ pub fn draw_entities(
             .unwrap_or(std::cmp::Ordering::Equal)
     });
 
+    graphics
+        .models
+        .retain_headings(|id| state.entities.get(id).is_some());
+
     for entity in sorted_entities {
         let (x, z) = entity.visual_pos;
 
@@ -32,6 +37,11 @@ pub fn draw_entities(
         }
 
         if let crate::state::entities::EntityType::Structure(structure) = &entity.entity_type {
+            // A modelled building is drawn by the tile pass, which knows its
+            // footprint; the structure entity only carries its health.
+            if graphics.models.building(&structure.building_id).is_some() {
+                continue;
+            }
             if let Some(texture) = graphics.building_texture(&structure.building_id) {
                 crate::draw_utils::draw_billboard(
                     vec3(x, 0.5, z),
@@ -46,6 +56,32 @@ pub fn draw_entities(
         if let crate::state::entities::EntityType::ResourcePile(pile) = &entity.entity_type {
             draw_resource_pile(graphics, x, z, &pile.resource_type);
             continue;
+        }
+
+        if !is_polymorphed(entity) {
+            let modelled = match &entity.entity_type {
+                crate::state::entities::EntityType::Creature(creature) => graphics
+                    .models
+                    .monster(&creature.creature_id)
+                    .map(|model| (model, creature.visual_seed)),
+                crate::state::entities::EntityType::Hero(hero) => graphics
+                    .models
+                    .hero(&hero.hero_id)
+                    .map(|model| (model, hero.visual_seed)),
+                _ => None,
+            };
+            if let Some((model, visual_seed)) = modelled {
+                graphics.models.draw(
+                    model,
+                    &Placement {
+                        yaw: graphics.models.heading(entity.id, x, z, camera.position),
+                        tint: seed_tint(visual_seed),
+                        ..Placement::at(vec3(x, 0.0, z))
+                    },
+                );
+                draw_recent_health_bar(state, entity, x, z);
+                continue;
+            }
         }
 
         let texture: Option<Texture2D> = if is_polymorphed(entity) {

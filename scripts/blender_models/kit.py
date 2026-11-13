@@ -67,6 +67,8 @@ def M(rgb, kind="matte"):
     if emit:
         bsdf.inputs["Emission Color"].default_value = col
         bsdf.inputs["Emission Strength"].default_value = emit
+    mat["dd_rgb"] = [int(c) for c in rgb]  # read back by the mesh exporter
+    mat["dd_kind"] = kind
     _materials[key] = mat
     return mat
 
@@ -140,14 +142,20 @@ def ball(m, loc, r, rot=(0, 0, 0)):
         @ Euler([radians(a) for a in rot]).to_matrix().to_4x4()
         @ Matrix.Diagonal((rr[0], rr[1], rr[2], 1.0))
     )
+    # Detail follows size: these meshes are drawn in-game, every frame.
+    big = max(rr)
+    u, v = (8, 5) if big < 0.08 else (12, 7) if big < 0.3 else (16, 9)
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0, matrix=mat)
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0, matrix=mat)
     return _emit(bm, m, True)
 
 
-def tube(m, p1, p2, r1, r2=None, seg=14, spin=0.0):
+def tube(m, p1, p2, r1, r2=None, seg=None, spin=0.0):
     """Capped (optionally tapered) cylinder from p1 to p2; r2=0 gives a cone."""
     r2 = r1 if r2 is None else r2
+    if seg is None:
+        big = max(r1, r2)
+        seg = 6 if big < 0.05 else 10 if big < 0.3 else 14
     a, b = Vector(p1), Vector(p2)
     d = b - a
     rot = Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
@@ -157,7 +165,7 @@ def tube(m, p1, p2, r1, r2=None, seg=14, spin=0.0):
         bm, cap_ends=True, cap_tris=False, segments=seg,
         radius1=max(r1, 1e-4), radius2=max(r2, 1e-4), depth=d.length, matrix=mat,
     )
-    return _emit(bm, m, "sides" if seg > 6 else False)
+    return _emit(bm, m, "sides" if seg >= 6 else False)
 
 
 def limb(m, p1, p2, r1, r2=None):
@@ -196,7 +204,7 @@ def poly(m, pts):
     return _emit_mesh(me, m, False)
 
 
-def ring(m, loc, R, r, rot=(0, 0, 0), n=20, k=8):
+def ring(m, loc, R, r, rot=(0, 0, 0), n=14, k=5):
     """Torus of major radius R, tube radius r, axis along local Z."""
     xf = Matrix.Translation(loc) @ Euler([radians(a) for a in rot]).to_matrix().to_4x4()
     verts, faces = [], []

@@ -10,6 +10,7 @@ use crate::engine::tile_types;
 use crate::state::game_state::GameState;
 use crate::state::tile_state::{FogState, TilePos};
 use crate::state::{DragSelection, InteractionMode, Ownership};
+use crate::ui::models::{Model, Placement};
 use crate::ui::resources::GraphicsCache;
 use macroquad::prelude::*;
 
@@ -92,7 +93,38 @@ pub(super) fn draw_tiles(
 
             let is_wall = tile_types::is_wall(&tile.tile_type, game_data);
 
-            if let Some(texture) = texture_opt {
+            // A hero building is a model standing on open ground, not a cube
+            // wearing its picture. Ownership picks it apart from a player
+            // room of the same name, exactly as it does for textures above.
+            let building = if tile.ownership == Ownership::Enemy
+                || !graphics.tile_textures.contains_key(&tile.tile_type)
+            {
+                graphics.models.building(&tile.tile_type)
+            } else {
+                None
+            };
+
+            if let Some(model) = building {
+                let ground = graphics
+                    .tile_textures
+                    .get("floor")
+                    .or_else(|| graphics.tile_textures.get("claimed_floor"));
+                draw_cube(
+                    vec3(pos_x, -0.25, pos_z),
+                    vec3(1.0, 0.5, 1.0),
+                    ground,
+                    color,
+                );
+                draw_building(graphics, state, game_data, tile, model, color);
+                if tile.marked_for_dig {
+                    let marker_color = Color::new(1.0, 0.0, 0.0, 0.8);
+                    draw_cube_wires(
+                        vec3(pos_x, 0.5, pos_z),
+                        vec3(1.01, 1.01, 1.01),
+                        marker_color,
+                    );
+                }
+            } else if let Some(texture) = texture_opt {
                 if is_wall {
                     draw_cube(
                         vec3(pos_x, 0.5, pos_z),
@@ -345,4 +377,75 @@ pub(super) fn draw_tiles(
             );
         }
     }
+}
+
+/// Draw the hero building that `tile` belongs to.
+///
+/// The map stores a building as a block of same-typed tiles (a town hall is
+/// 3x3 of them), each with its own health. While the block is whole it is one
+/// model spanning the footprint, drawn once from its top-left tile. Once any
+/// part has been torn down the survivors each draw a tile-sized copy, so the
+/// base visibly crumbles rather than keeping a pristine hall over a hole.
+fn draw_building(
+    graphics: &GraphicsCache,
+    state: &GameState,
+    game_data: &GameData,
+    tile: &crate::state::tile_state::TileState,
+    model: &Model,
+    tint: Color,
+) {
+    let kind = &tile.tile_type;
+    let same = |x: i32, y: i32| {
+        state
+            .get_tile(TilePos::new(x, y))
+            .is_some_and(|other| &other.tile_type == kind)
+    };
+    let (width, height) = game_data
+        .hero_buildings
+        .get(kind)
+        .map(|data| (data.width.max(1), data.height.max(1)))
+        .unwrap_or((1, 1));
+    let (x, y) = (tile.pos.x, tile.pos.y);
+
+    let mut placement = Placement::at(vec3(x as f32, 0.0, y as f32));
+    placement.tint = tint;
+
+    if width > 1 || height > 1 {
+        // Step back along the row and column to find this tile's place in a
+        // run of adjacent buildings, then the corner of its own block.
+        let mut left = 0;
+        while same(x - left - 1, y) {
+            left += 1;
+        }
+        let mut up = 0;
+        while same(x, y - up - 1) {
+            up += 1;
+        }
+        let (corner_x, corner_y) = (x - left % width, y - up % height);
+        let whole = (0..width).all(|i| (0..height).all(|j| same(corner_x + i, corner_y + j)));
+        if whole {
+            if (x, y) != (corner_x, corner_y) {
+                return;
+            }
+            placement.position = vec3(
+                corner_x as f32 + (width - 1) as f32 / 2.0,
+                0.0,
+                corner_y as f32 + (height - 1) as f32 / 2.0,
+            );
+            // Taller with the footprint, but not in proportion: a 3x3 hall
+            // at full scale would tower over the dungeon and hide it.
+            let rise = (0.75 * (width + height) as f32 / 2.0).max(1.0);
+            placement.scale = vec3(width as f32, rise, height as f32);
+        }
+    }
+
+    // A lone gate or wall piece turns to sit in line with its neighbours.
+    if placement.scale == Vec3::ONE
+        && !(same(x - 1, y) || same(x + 1, y))
+        && (same(x, y - 1) || same(x, y + 1))
+    {
+        placement.yaw = std::f32::consts::FRAC_PI_2;
+    }
+
+    graphics.models.draw(model, &placement);
 }

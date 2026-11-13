@@ -7,6 +7,7 @@ pub mod menu_layout;
 pub mod menus;
 pub mod minimap;
 pub mod mission_objectives;
+pub mod models;
 pub mod notifications;
 pub mod renderer;
 pub mod resources;

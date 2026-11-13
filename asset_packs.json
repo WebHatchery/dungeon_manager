@@ -1,6 +1,12 @@
 {
   "packs": [
     {
+      "source": "assets/models",
+      "output": "assets/models.zip",
+      "entry_root": "assets/models",
+      "delete_source": true
+    },
+    {
       "source": "assets/tiles",
       "output": "assets/tiles.zip",
       "entry_root": "assets/tiles",

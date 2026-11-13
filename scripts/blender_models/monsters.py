@@ -42,7 +42,7 @@ def hobgoblin():
     shield(A["hl"], (168, 52, 44), plate, emblem=metal((158, 160, 168)))
 
 
-@model("monsters", "beastling", scale=1.15, yaw=30)
+@model("monsters", "beastling", scale=1.15, yaw=30, forward=90)
 def beastling():
     hide, dark = M((146, 122, 130), "flesh"), M((112, 92, 100), "flesh")
     A = quadruped(hide, L=0.8, H=0.5, r=0.24, hr=0.24, leg=dark, snout=0.14, ear=0.2,
@@ -458,7 +458,7 @@ def _fire_ridge(A, n=5, size=0.12):
         flame((x, 0, A["back"] + 0.02), size * (1.0 - 0.1 * abs(i - 1)))
 
 
-@model("monsters", "hellhound", scale=1.15, yaw=30)
+@model("monsters", "hellhound", scale=1.15, yaw=30, forward=90)
 def hellhound():
     red = (180, 50, 40)
     A = quadruped(red, L=1.0, H=0.56, r=0.22, hr=0.2, leg=(140, 36, 30), eye=(255, 200, 50), snout=0.22)
@@ -470,7 +470,7 @@ def hellhound():
         tube(M(BONE, "bone"), add(hc, (-0.36, sy * 0.05, -0.1)), add(hc, (-0.36, sy * 0.05, -0.2)), 0.025, 0)
 
 
-@model("monsters", "infernal_hound", scale=1.3, yaw=30)
+@model("monsters", "infernal_hound", scale=1.3, yaw=30, forward=90)
 def infernal_hound():
     hide, dark = (96, 42, 44), (58, 24, 28)
     A = quadruped(hide, L=1.05, H=0.6, r=0.26, hr=0.21, leg=dark, eye=(255, 230, 90), snout=0.24, belly=dark)
@@ -514,7 +514,7 @@ def balor():
 
 # ---------------------------------------------------------------- beasts
 
-@model("monsters", "spider", scale=1.45, yaw=20)
+@model("monsters", "spider", scale=1.45, yaw=20, forward=90)
 def spider():
     body, dark, leg = (40, 40, 45), (30, 30, 35), (35, 35, 40)
     ball(body, (0.32, 0, 0.5), (0.5, 0.42, 0.38))  # abdomen
@@ -532,7 +532,7 @@ def spider():
             ball(glow((200, 20, 20)), (-0.44 + j * 0.04, sy * (0.06 + j * 0.05), 0.5 + j * 0.04), 0.04 - j * 0.006)
 
 
-@model("monsters", "lizard", scale=1.3, yaw=30)
+@model("monsters", "lizard", scale=1.3, yaw=30, forward=90)
 def lizard():
     scale, belly = metal((60, 140, 60)), (40, 100, 40)
     A = quadruped(scale, L=1.0, H=0.34, r=0.2, hr=0.17, leg=belly, leg_r=0.06, snout=0.26, ear=0,

@@ -34,7 +34,7 @@ In-development dungeon management with digging, rooms, creatures, needs, resourc
 
 Two generators write the art under `assets/`; both are run by hand and their output is committed.
 
-- **Units, hero buildings and projectiles** are 3D models built from mesh primitives and rendered to sprites by headless Blender 5.0. Models live in `scripts/blender_models/` (`monsters.py`, `heroes.py`, `buildings.py`, `projectiles.py`, on the shared `kit.py`); a new creature is one decorated function there.
+- **Units, hero buildings and projectiles** are 3D models, built from mesh primitives by headless Blender 5.0 and drawn as real geometry in the dungeon (`src/ui/models.rs`). Models live in `scripts/blender_models/` (`monsters.py`, `heroes.py`, `buildings.py`, `projectiles.py`, on the shared `kit.py`); a new creature is one decorated function there. Each build writes `assets/models/<category>/<id>.mesh` (vertex-coloured triangles with the lighting baked in) plus a PNG portrait on the old sprite path, which the 2D UI uses and the world falls back to when a mesh is missing. New meshes must also be listed in `asset_registry.json`.
 
   ```powershell
   & "C:\Program Files\Blender Foundation\Blender 5.0\blender.exe" -b --factory-startup -P scripts/build_models.py

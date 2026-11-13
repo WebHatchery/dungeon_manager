@@ -1,4 +1,4 @@
-"""Build Deep Dominion's unit, building and projectile art from 3D models.
+"""Build Deep Dominion's unit, building and projectile models.
 
 Run headless with Blender 5.0 from the project root:
 
@@ -12,18 +12,24 @@ Options (after the bare `--`):
     --sheet <file.png>                                 also write a contact sheet
     --glb <dir>                                        also export each model as .glb
 
-Each model in `blender_models/` is built from mesh primitives, lit, rendered
-with a fixed orthographic camera at 4x, outlined, given a ground shadow and
-downsampled to the sprite size the game loads (64px units and buildings, 32px
-projectiles). The PNGs land on the exact paths the game already reads, so no
-Rust or data change is needed to pick them up.
+Each model in `blender_models/` is built from mesh primitives and written out
+twice:
+
+* `assets/models/<category>/<name>.mesh` - the geometry the game draws in its
+  3D world. Shading is baked into vertex colours because macroquad's default
+  pipeline has no lighting. See `export_mesh` for the format.
+* a PNG portrait on the sprite path the game already used, for 2D UI (the
+  minion held on the cursor) and as the fallback if a mesh is missing. It is
+  rendered with a fixed orthographic camera at 4x, outlined, given a ground
+  shadow and downsampled (64px units and buildings, 32px projectiles).
 """
 
 import argparse
 import os
+import struct
 import sys
 import tempfile
-from math import cos, radians, sin
+from math import cos, pi, radians, sin
 
 import bpy
 import numpy as np
@@ -39,13 +45,13 @@ OUTLINE_RGB = (0.07, 0.05, 0.09)
 
 CATEGORIES = {
     "monsters": dict(dir="sprites/monsters", size=64, frame=2.3, ground=7 / 64, elev=18,
-                     fit="shrink", shadow=True, outline=3, prefix=""),
+                     fit="shrink", shadow=True, outline=3, prefix="", mesh_scale=0.55),
     "heroes": dict(dir="sprites/heroes", size=64, frame=2.3, ground=7 / 64, elev=18,
-                   fit="shrink", shadow=True, outline=3, prefix=""),
+                   fit="shrink", shadow=True, outline=3, prefix="", mesh_scale=0.55),
     "buildings": dict(dir="tiles/hero_buildings", size=64, frame=2.5, ground=7 / 64, elev=24,
-                      fit="fill", shadow=True, outline=3, prefix=""),
+                      fit="fill", shadow=True, outline=3, prefix="", mesh_scale=None),
     "projectiles": dict(dir="sprites/projectiles", size=32, frame=1.0, ground=0.5, elev=0,
-                        fit="fill", shadow=False, outline=2, prefix="projectile_"),
+                        fit="fill", shadow=False, outline=2, prefix="projectile_", mesh_scale=0.5),
 }
 
 
@@ -188,6 +194,95 @@ def fit_root(root, coll, cam, cfg, design_scale):
     return max(abs(x) for x, _ in pts) * factor, (origin_y + half) / cfg["frame"]
 
 
+# Baked light. The vertical term is the same whichever way a unit turns; the
+# small horizontal term (from the model's front-left) is what separates the
+# faces of a box, and matters most for buildings, which never turn.
+LIGHT_SIDE = Vector((-0.53, -0.85, 0.0))
+MESH_MAGIC = b"DDM1"
+MAX_VERTS, MAX_INDICES = 20000, 60000  # the game sizes its draw buffers to these
+
+
+def shade(rgb, kind, normal, height, side_weight):
+    if kind == "glow":
+        return rgb
+    f = 0.56 + 0.34 * normal.z + side_weight * normal.dot(LIGHT_SIDE)
+    if kind == "metal":
+        f += 0.3 * max(normal.z, 0.0) ** 3
+    f *= 0.8 + 0.2 * min(1.0, max(0.0, height) / 0.6)  # settle into the floor
+    return tuple(min(255, max(0, round(c * f))) for c in rgb)
+
+
+def export_mesh(root, coll, spec, category, path):
+    """Write the model as a `.mesh` the game loads.
+
+    Layout, little-endian: b"DDM1", u32 vertex count, u32 index count, then
+    per vertex 3 x f32 position + 4 x u8 RGBA, then u16 triangle indices.
+    Positions are in game space: Y up, one unit per tile, feet on y=0, facing
+    +Z. Units are scaled by a fixed factor so their relative sizes survive;
+    buildings are normalised to a one-tile footprint centred on the origin.
+    """
+    cfg = CATEGORIES[category]
+    root.location = (0, 0, 0)
+    root.rotation_euler = (0, 0, radians(spec["forward"]))
+    root.scale = (spec["scale"],) * 3
+    bpy.context.view_layer.update()
+
+    side_weight = 0.2 if category == "buildings" else 0.12
+    alpha = round(255 * spec["alpha"])
+    corners = []  # (world position, colour)
+    for ob in coll.objects:
+        if ob.type != "MESH":
+            continue
+        me, world = ob.data, ob.matrix_world
+        normal_matrix = world.to_3x3().inverted_safe().transposed()
+        material = me.materials[0]
+        rgb, kind = tuple(material["dd_rgb"]), material["dd_kind"]
+        me.calc_loop_triangles()
+        normals = me.corner_normals
+        for tri in me.loop_triangles:
+            for loop, vert in zip(tri.loops, tri.vertices):
+                p = world @ me.vertices[vert].co
+                n = (normal_matrix @ normals[loop].vector).normalized()
+                corners.append((p, shade(rgb, kind, n, p.z / spec["scale"], side_weight) + (alpha,)))
+
+    xs, ys = [p.x for p, _ in corners], [p.y for p, _ in corners]
+    if cfg["mesh_scale"] is None:  # one-tile footprint
+        scale = 0.96 / max(max(xs) - min(xs), max(ys) - min(ys))
+        cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    else:
+        scale, cx, cy = cfg["mesh_scale"], 0.0, 0.0
+
+    verts, lookup, indices = [], {}, []
+    for p, colour in corners:
+        # Blender (x, y, z) with Z up -> game (x, z, -y) with Y up.
+        key = (round((p.x - cx) * scale, 4), round(p.z * scale, 4), round(-(p.y - cy) * scale, 4)) + colour
+        if key not in lookup:
+            lookup[key] = len(verts)
+            verts.append(key)
+        indices.append(lookup[key])
+
+    if cfg["shadow"] and category != "buildings":  # soft blob to ground the unit
+        radius = min(0.3, max(0.14, 0.42 * scale * max(max(xs) - min(xs), max(ys) - min(ys))))
+        centre = len(verts)
+        verts.append((0.0, 0.02, 0.0, 0, 0, 0, 120))
+        for i in range(12):
+            a = i * pi / 6
+            verts.append((round(cos(a) * radius, 4), 0.02, round(sin(a) * radius, 4), 0, 0, 0, 0))
+        for i in range(12):
+            indices += [centre, centre + 1 + i, centre + 1 + (i + 1) % 12]
+
+    if len(verts) >= MAX_VERTS or len(indices) >= MAX_INDICES:
+        raise SystemExit("%s is too dense for the game's draw buffers: %d vertices, %d indices"
+                         % (path, len(verts), len(indices)))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(MESH_MAGIC + struct.pack("<II", len(verts), len(indices)))
+        for v in verts:
+            f.write(struct.pack("<3f4B", *v))
+        f.write(struct.pack("<%dH" % len(indices), *indices))
+    return len(verts), len(indices) // 3
+
+
 def read_pixels(path):
     img = bpy.data.images.load(path)
     w, h = img.size
@@ -287,6 +382,8 @@ def main():
             clear_models(coll)
             root = kit.begin(coll)
             spec["fn"]()
+            mesh_path = os.path.join(out_root, "models", category, name + ".mesh")
+            nverts, ntris = export_mesh(root, coll, spec, category, mesh_path)
             root.rotation_euler = (0, 0, radians(spec["yaw"]))
             half_width, ground = fit_root(root, coll, cam, cfg, spec["scale"])
 
@@ -304,7 +401,7 @@ def main():
             os.makedirs(os.path.dirname(target), exist_ok=True)
             write_pixels(sprite, target)
             sprites.append(sprite)
-            print("built %s/%s" % (category, name))
+            print("built %s/%s (%d vertices, %d triangles)" % (category, name, nverts, ntris))
     if args.sheet:
         write_sheet(sprites, os.path.abspath(args.sheet))
     print("Done: %d models." % len(todo))

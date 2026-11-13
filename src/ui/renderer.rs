@@ -444,7 +444,25 @@ impl GameRenderer {
             let projectile_type = &projectile.payload.projectile_type;
             let texture_key = projectile_type.texture_key();
 
-            if let Some(tex) = graphics.projectile_textures.get(texture_key) {
+            let model = graphics
+                .models
+                .projectile(texture_key.trim_start_matches("projectile_"));
+            if let Some(model) = model {
+                // Models fly nose-first, so they turn to follow their path.
+                let travel = projectile.end - projectile.start;
+                let y_height = match projectile_type {
+                    crate::state::projectiles::ProjectileType::Melee => 0.45,
+                    crate::state::projectiles::ProjectileType::Arrow => 0.5,
+                    crate::state::projectiles::ProjectileType::Magic => 0.55,
+                };
+                graphics.models.draw(
+                    model,
+                    &crate::ui::models::Placement {
+                        yaw: travel.x.atan2(travel.y),
+                        ..crate::ui::models::Placement::at(vec3(x, y_height, z))
+                    },
+                );
+            } else if let Some(tex) = graphics.projectile_textures.get(texture_key) {
                 // Draw projectile slightly above ground level
                 let y_height = match projectile_type {
                     crate::state::projectiles::ProjectileType::Melee => 0.5, // At entity level
