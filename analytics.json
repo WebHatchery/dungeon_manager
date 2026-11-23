@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "dungeon_manager",
+  "write_key": "hs-80c5dc1972a8f5996ff7496e9b433dfbee7a94a0c692c242"
+}

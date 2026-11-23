@@ -540,6 +540,14 @@ async fn main() {
 
     let mut loading_started = false;
 
+    let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start(
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/analytics.json")),
+        env!("CARGO_PKG_VERSION"),
+        true,
+        option_env!("WEBHATCHERY_ANALYTICS_SOURCE"),
+    )
+    .await;
+
     loop {
         // Handle loading phase
         if matches!(game.phase, GamePhase::Loading) && !loading_started {
@@ -551,6 +559,7 @@ async fn main() {
         game.update(dt);
         game.draw();
 
+        analytics.update(matches!(&game.phase, GamePhase::Playing(state) if !state.paused));
         next_frame().await;
     }
 }
