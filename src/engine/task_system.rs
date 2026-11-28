@@ -65,7 +65,7 @@ pub fn execute_task(
             execute_sleep(creature_id, *room_id, entities, room_manager, game_data, dt);
         }
         Task::Eat(room_id) => {
-            result.food_change = execute_eat(
+            let (food_change, complete) = execute_eat(
                 creature_id,
                 *room_id,
                 entities,
@@ -74,6 +74,8 @@ pub fn execute_task(
                 game_data,
                 dt,
             );
+            result.food_change = food_change;
+            result.task_complete = complete;
         }
         Task::DepositGold(room_id) => {
             result.gold_change =
@@ -167,7 +169,8 @@ fn execute_sleep(
     creature_ai::satisfy_need(creature, "sleep", sleep_rate, dt);
 }
 
-/// Handle Eat task - returns food consumed (negative)
+/// Consume only food actually available and recover need once per elapsed time.
+/// A creature travelling to the hatchery cannot eat until it reaches its tiles.
 fn execute_eat(
     creature_id: EntityId,
     room_id: usize,
@@ -176,31 +179,42 @@ fn execute_eat(
     player: &PlayerState,
     game_data: &GameData,
     dt: f32,
-) -> f32 {
-    // Verify room is a hatchery
-    if !room_manager
+) -> (f32, bool) {
+    let Some(room) = room_manager
         .rooms
         .iter()
-        .any(|r| r.id == room_id && r.room_type == "hatchery")
-    {
-        return 0.0;
+        .find(|room| room.id == room_id && room.active && room.room_type == "hatchery")
+    else {
+        return (0.0, true);
+    };
+    let Some(entity) = entities.get_mut(creature_id) else {
+        return (0.0, true);
+    };
+    if !room.tiles.contains(&entity.pos) {
+        return (0.0, false);
     }
-
-    if player.food <= 0 {
-        return 0.0;
+    let Some(creature) = entity.as_creature_mut() else {
+        return (0.0, true);
+    };
+    let available = (player.food as f32 + player.accumulators.food).max(0.0);
+    let multiplier = game_data.config.task_execution.food_satisfaction_multiplier;
+    let missing = (100.0 - creature.get_need("food")).max(0.0);
+    if available <= 0.0 || missing <= 0.0 || multiplier <= 0.0 {
+        return (0.0, true);
     }
-
-    let food_rate = game_data.config.task_execution.food_consumption_rate;
-    let food_multiplier = game_data.config.task_execution.food_satisfaction_multiplier;
-    let food_consumed = (dt * food_rate).min(player.food as f32); // Keep precise float
-    if let Some(creature) = entities
-        .get_mut(creature_id)
-        .and_then(|e| e.as_creature_mut())
-    {
-        creature_ai::satisfy_need(creature, "food", food_consumed * food_multiplier, dt);
-    }
-
-    -food_consumed
+    let consumed = (dt.max(0.0)
+        * game_data
+            .config
+            .task_execution
+            .food_consumption_rate
+            .max(0.0))
+    .min(available)
+    .min(missing / multiplier);
+    creature_ai::satisfy_need(creature, "food", consumed * multiplier, 1.0);
+    (
+        -consumed,
+        consumed >= available || consumed * multiplier >= missing,
+    )
 }
 
 /// Handle DepositGold task - returns gold deposited

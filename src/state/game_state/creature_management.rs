@@ -85,7 +85,7 @@ impl GameState {
             self.player
                 .add_resources_precise(result.gold_change, 0.0, 0.0, 0.0);
         }
-        if result.food_change.abs() > 0.001 {
+        if result.food_change != 0.0 {
             self.player
                 .add_resources_precise(0.0, 0.0, result.food_change, 0.0);
         }

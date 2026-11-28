@@ -7,8 +7,9 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 - [ ] **P1 — Verify sleep-room execution in play.** Exercise a creature sleeping in a kennel and
   lair, checking their authored recovery rates and that kennels do not increase the lair cap.
 
-- [ ] **P1 — Correct feeding semantics.** Reconcile food consumption and need recovery with the
-  hatchery task contract, including frame-rate and resource accounting.
+- [ ] **P1 - Verify feeding in play.** Feeding now requires an active hatchery and charges
+  fractional food in proportion to recovered need. Exercise travel, depletion, multiple creatures,
+  and recovery at different frame rates; investigate any accounting or task-completion defects.
 
 - [ ] **P1 — Correct gold-deposit semantics.** Reconcile deposit completion, carried gold,
   treasury resources, and need recovery with the task contract.
