@@ -4,10 +4,14 @@ Reviewed 2026-11-16 against the current source and project plans. Agent-only wor
 ordered by priority: P1 fixes/reliability, then P2 improvements. Verification uses
 local builds and agent-driven input; investigation items are not confirmed bugs.
 
-- [ ] **P1 — Complete sleep, feeding, and deposit semantics.** Resolve the lair-only restriction
-  documented in `src/engine/task_system.rs` without accidentally changing population caps; make
-  kennel sleep, authored recovery rates, food consumption, and gold deposit each follow their
-  room/task contract.
+- [ ] **P1 — Verify sleep-room execution in play.** Exercise a creature sleeping in a kennel and
+  lair, checking their authored recovery rates and that kennels do not increase the lair cap.
+
+- [ ] **P1 — Correct feeding semantics.** Reconcile food consumption and need recovery with the
+  hatchery task contract, including frame-rate and resource accounting.
+
+- [ ] **P1 — Correct gold-deposit semantics.** Reconcile deposit completion, carried gold,
+  treasury resources, and need recovery with the task contract.
 
 - [ ] **P1 — Finish wall reinforcement and Gatehouse rules.** Implement the player-directed
   reinforcement path and reconcile Gatehouse behaviour against `docs/ROOM_SET.md`; show valid

@@ -142,15 +142,14 @@ fn execute_sleep(
     game_data: &GameData,
     dt: f32,
 ) {
-    // Still keyed on the lair specifically: the `sleep` task family also covers
-    // the kennel, and widening it collides with `count_available_lair_tiles`
-    // setting the creature cap. See TODO.md. The room's own
-    // `sleep_recovery_rate` is honoured either way.
+    // Sleeping follows the room's task family independently of the lair-only
+    // population cap. Each sleep room supplies its own recovery multiplier.
     let room_rate = room_manager
         .rooms
         .iter()
-        .find(|r| r.id == room_id && r.room_type == "lair")
+        .find(|r| r.id == room_id)
         .and_then(|room| crate::engine::room_validator::room_data_for(room, game_data))
+        .filter(|data| data.ai.task_type == "sleep")
         .map(|data| data.effects.sleep_recovery_rate);
 
     let Some(room_rate) = room_rate else {
