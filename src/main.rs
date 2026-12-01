@@ -508,7 +508,7 @@ fn icon_rgba<const N: usize>(png: &[u8], size: u32) -> [u8; N] {
 }
 
 fn window_conf() -> Conf {
-    let mut conf = capture::capture_window_conf("DUNGEON_MANAGER", "Deep Dominion", 1280, 720);
+    let mut conf = capture::capture_window_conf("DUNGEON_MANAGER", "Deep Dominion", 1920, 1080);
     conf.icon = Some(macroquad::miniquad::conf::Icon {
         small: icon_rgba(include_bytes!("../assets/ui/icon_16.png"), 16),
         medium: icon_rgba(include_bytes!("../assets/ui/icon_32.png"), 32),
