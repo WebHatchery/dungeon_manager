@@ -18,17 +18,13 @@ fn stacked(start_y: f32, index: usize) -> Rect {
     )
 }
 
-/// Whether the running platform can exit the process (hidden on WASM).
-pub fn can_exit() -> bool {
-    cfg!(not(target_arch = "wasm32"))
-}
-
 pub struct MainMenuLayout {
     pub start: Rect,
     pub skirmish: Rect,
     pub load: Rect,
     pub settings: Rect,
-    pub exit: Option<Rect>,
+    pub difficulty: Rect,
+    pub exit: Rect,
 }
 
 pub fn main_menu() -> MainMenuLayout {
@@ -38,7 +34,8 @@ pub fn main_menu() -> MainMenuLayout {
         skirmish: stacked(start_y, 1),
         load: stacked(start_y, 2),
         settings: stacked(start_y, 3),
-        exit: can_exit().then(|| stacked(start_y, 4)),
+        difficulty: stacked(start_y, 4),
+        exit: stacked(start_y, 5),
     }
 }
 
@@ -112,25 +109,6 @@ pub fn mission_select_reset() -> Rect {
             BUTTON_WIDTH,
             BUTTON_HEIGHT,
         )
-    }
-}
-
-pub struct PauseMenuLayout {
-    pub resume: Rect,
-    pub save: Rect,
-    pub load: Rect,
-    pub main_menu: Rect,
-    pub exit: Option<Rect>,
-}
-
-pub fn pause_menu() -> PauseMenuLayout {
-    let start_y = screen_height() / 2.0 - 100.0;
-    PauseMenuLayout {
-        resume: stacked(start_y, 0),
-        save: stacked(start_y, 1),
-        load: stacked(start_y, 2),
-        main_menu: stacked(start_y, 3),
-        exit: can_exit().then(|| stacked(start_y, 4)),
     }
 }
 
@@ -281,24 +259,5 @@ pub fn touch_actions() -> TouchActionLayout {
         cancel: Rect::new(x, y, width, height),
         unmark: Rect::new(x + width + gap, y, width, height),
         slap: Rect::new(x + (width + gap) * 2.0, y, width, height),
-    }
-}
-
-pub struct SettingsMenuLayout {
-    pub fullscreen: Rect,
-    pub ui_scale: Rect,
-    pub difficulty: Rect,
-    pub autosave: Rect,
-    pub back: Rect,
-}
-
-pub fn settings_menu() -> SettingsMenuLayout {
-    let start_y = screen_height() / 2.0 - 90.0;
-    SettingsMenuLayout {
-        fullscreen: stacked(start_y, 0),
-        ui_scale: stacked(start_y, 1),
-        difficulty: stacked(start_y, 2),
-        autosave: stacked(start_y, 3),
-        back: stacked(start_y, 4),
     }
 }

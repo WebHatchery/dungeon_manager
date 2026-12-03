@@ -4,7 +4,6 @@
 
 use crate::data::GameData;
 use crate::state::game_state::GameState;
-use crate::state::settings::GameSettings;
 use crate::state::MapType;
 use crate::ui::core::colors;
 use crate::ui::menu_layout;
@@ -46,6 +45,7 @@ pub fn draw_main_menu(
     graphics_cache: Option<&GraphicsCache>,
     _selected_map_type: &MapType,
     save_available: bool,
+    difficulty: crate::state::settings::Difficulty,
 ) {
     // Draw background if available
     if let Some(cache) = graphics_cache {
@@ -75,7 +75,7 @@ pub fn draw_main_menu(
     draw_title_block(
         "Deep Dominion",
         "Dig deep. Rule the dark.",
-        screen_height() / 2.0 - 160.0,
+        screen_height() / 2.0 - 190.0,
     );
 
     let layout = menu_layout::main_menu();
@@ -88,9 +88,13 @@ pub fn draw_main_menu(
         ButtonTone::Positive,
     );
     draw_menu_button(layout.settings, "SETTINGS", true, ButtonTone::Secondary);
-    if let Some(exit) = layout.exit {
-        draw_menu_button(exit, "EXIT GAME", true, ButtonTone::Danger);
-    }
+    draw_menu_button(
+        layout.difficulty,
+        &format!("DIFFICULTY: {}", difficulty.label()),
+        true,
+        ButtonTone::Secondary,
+    );
+    draw_menu_button(layout.exit, "EXIT GAME", true, ButtonTone::Danger);
 
     // Version string
     let version = concat!("v", env!("CARGO_PKG_VERSION"));
@@ -228,101 +232,6 @@ pub fn draw_skirmish_setup(config: &crate::state::skirmish::SkirmishConfig) {
         hint,
         screen_width() / 2.0 - hint_dims.width / 2.0,
         layout.back.y + layout.back.h + 36.0,
-        16.0,
-        colors::TEXT_DIM,
-    );
-}
-
-/// Draw the settings menu screen
-pub fn draw_settings_menu(settings: &GameSettings) {
-    draw_rectangle(
-        0.0,
-        0.0,
-        screen_width(),
-        screen_height(),
-        Color::new(0.0, 0.0, 0.0, 0.55),
-    );
-
-    draw_title_block("Settings", "", screen_height() / 2.0 - 140.0);
-
-    let layout = menu_layout::settings_menu();
-    let fullscreen_label = if settings.base.fullscreen {
-        "FULLSCREEN: ON"
-    } else {
-        "FULLSCREEN: OFF"
-    };
-    draw_menu_button(
-        layout.fullscreen,
-        fullscreen_label,
-        true,
-        ButtonTone::Secondary,
-    );
-
-    let scale_label = format!("UI SCALE: {:.0}%", settings.base.ui_text_scale * 100.0);
-    draw_menu_button(layout.ui_scale, &scale_label, true, ButtonTone::Secondary);
-
-    let difficulty_label = format!("DIFFICULTY: {}", settings.difficulty.label());
-    draw_menu_button(
-        layout.difficulty,
-        &difficulty_label,
-        true,
-        ButtonTone::Secondary,
-    );
-
-    let autosave_label = if settings.base.autosave_enabled {
-        "AUTOSAVE: ON"
-    } else {
-        "AUTOSAVE: OFF"
-    };
-    draw_menu_button(layout.autosave, autosave_label, true, ButtonTone::Secondary);
-
-    draw_menu_button(layout.back, "BACK", true, ButtonTone::Muted);
-
-    let hint = "Press ESC to return";
-    let hint_dims = measure_ui_text(hint, None, 16, 1.0);
-    draw_ui_text(
-        hint,
-        screen_width() / 2.0 - hint_dims.width / 2.0,
-        layout.back.y + layout.back.h + 40.0,
-        16.0,
-        colors::TEXT_DIM,
-    );
-}
-
-/// Draw the pause menu overlay
-pub fn draw_pause_menu(save_available: bool) {
-    // Semi-transparent overlay
-    draw_rectangle(
-        0.0,
-        0.0,
-        screen_width(),
-        screen_height(),
-        Color::new(0.0, 0.0, 0.0, 0.7),
-    );
-
-    let layout = menu_layout::pause_menu();
-
-    draw_title_block("PAUSED", "", layout.resume.y - 60.0);
-
-    draw_menu_button(layout.resume, "RESUME", true, ButtonTone::Positive);
-    draw_menu_button(layout.save, "SAVE GAME", true, ButtonTone::Primary);
-    draw_menu_button(
-        layout.load,
-        "LOAD GAME",
-        save_available,
-        ButtonTone::Secondary,
-    );
-    draw_menu_button(layout.main_menu, "MAIN MENU", true, ButtonTone::Warning);
-    if let Some(exit) = layout.exit {
-        draw_menu_button(exit, "EXIT", true, ButtonTone::Danger);
-    }
-
-    let hint = "F5 quick-save   ·   F9 quick-load active slot";
-    let dims = measure_ui_text(hint, None, 16, 1.0);
-    draw_ui_text(
-        hint,
-        screen_width() / 2.0 - dims.width / 2.0,
-        screen_height() - 28.0,
         16.0,
         colors::TEXT_DIM,
     );

@@ -136,7 +136,62 @@ impl Game {
         }
     }
 
+    /// The shared settings page owns fullscreen, text scale, volume and the
+    /// autosave toggle; the saved preferences seed it the first time.
+    fn install_menu(&mut self) {
+        self.settings.base = macroquad_toolkit::menu::install_with_defaults(
+            "dungeon_manager",
+            macroquad_toolkit::settings::SettingsFeatures {
+                fullscreen: true,
+                text_scale: true,
+                autosave: true,
+                ..Default::default()
+            },
+            self.settings.base.clone(),
+        );
+        macroquad_toolkit::menu::set_pause_actions(&[
+            macroquad_toolkit::menu::PauseAction {
+                id: "save",
+                label: "Save Game",
+            },
+            macroquad_toolkit::menu::PauseAction {
+                id: "load",
+                label: "Load Game",
+            },
+        ]);
+    }
+
+    /// React to the shared Escape menu.
+    fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use crate::state::interaction::{SlotBrowser, SlotBrowserPurpose};
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => {
+                if matches!(self.phase, GamePhase::Playing(_)) {
+                    self.phase = GamePhase::MainMenu;
+                }
+            }
+            MenuEvent::SettingsApplied(base) => {
+                self.settings.base = base;
+                self.settings.save();
+                self.settings.base.apply_autosave(&mut self.autosave);
+            }
+            MenuEvent::Action(id) => {
+                let purpose = match id {
+                    "save" => SlotBrowserPurpose::Save,
+                    "load" => SlotBrowserPurpose::Load,
+                    _ => return,
+                };
+                if let GamePhase::Playing(state) = &mut self.phase {
+                    state.slot_browser = Some(SlotBrowser::open(purpose));
+                    state.paused = true;
+                }
+            }
+        }
+    }
+
     fn update(&mut self, dt: f32) {
+        macroquad_toolkit::menu::set_in_game(matches!(self.phase, GamePhase::Playing(_)));
         let was_main_menu = matches!(self.phase, GamePhase::MainMenu);
         InputHandler::update(
             dt,
@@ -290,7 +345,8 @@ impl Game {
                 ));
             }
             "settings" => {
-                self.phase = GamePhase::Settings;
+                self.phase = GamePhase::MainMenu;
+                macroquad_toolkit::menu::open_settings();
             }
             "missionselect" => {
                 self.phase = match self.game_data.as_ref() {
@@ -520,6 +576,7 @@ fn window_conf() -> Conf {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut game = Game::new();
+    game.install_menu();
     game.settings.apply();
 
     // Screenshot harness: when DUNGEON_MANAGER_CAPTURE_PATH is set, load
@@ -530,8 +587,11 @@ async fn main() {
         for config in configs {
             game.begin_capture_scene(&config.scene);
             capture::run_capture_once(&config, |dt| {
-                game.update(dt);
-                game.draw();
+                if macroquad_toolkit::menu::begin_frame() {
+                    game.update(dt);
+                    game.draw();
+                    macroquad_toolkit::menu::end_frame();
+                }
             })
             .await;
         }
@@ -556,10 +616,19 @@ async fn main() {
         }
 
         let dt = get_frame_time().min(0.1);
-        game.update(dt);
-        game.draw();
+        if macroquad_toolkit::menu::begin_frame() {
+            game.update(dt);
+            game.draw();
+            macroquad_toolkit::menu::end_frame();
+        }
+        while let Some(event) = macroquad_toolkit::menu::take_event() {
+            game.handle_menu(event);
+        }
 
-        analytics.update(matches!(&game.phase, GamePhase::Playing(state) if !state.paused));
+        analytics.update(
+            !macroquad_toolkit::menu::is_open()
+                && matches!(&game.phase, GamePhase::Playing(state) if !state.paused),
+        );
         next_frame().await;
     }
 }

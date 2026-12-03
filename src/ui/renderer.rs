@@ -70,10 +70,8 @@ impl GameRenderer {
                     self.graphics_cache.as_ref(),
                     selected_map_type,
                     self.save_available,
+                    settings.difficulty,
                 );
-            }
-            GamePhase::Settings => {
-                crate::ui::menus::draw_settings_menu(settings);
             }
             GamePhase::MissionSelect(progress) => {
                 crate::ui::menus::draw_mission_select(progress, game_data.as_ref());
@@ -377,14 +375,10 @@ impl GameRenderer {
             }
         }
 
-        if state.paused {
-            // The browser replaces the pause menu rather than layering over it,
-            // matching the input layer: while it is open the pause buttons are
-            // not clickable, so drawing them would be a lie.
-            match state.slot_browser.as_ref() {
-                Some(browser) => crate::ui::slot_browser::draw(browser),
-                None => crate::ui::menus::draw_pause_menu(self.save_available),
-            }
+        // The save/load browser, opened from the shared pause menu, freezes
+        // the dungeon while it is up.
+        if let Some(browser) = state.slot_browser.as_ref() {
+            crate::ui::slot_browser::draw(browser);
         }
 
         if state.game_over {

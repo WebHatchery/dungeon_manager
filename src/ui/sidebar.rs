@@ -211,7 +211,9 @@ impl Sidebar {
         }
 
         // Handle Cancel / Deselect
-        if is_key_pressed(KeyCode::Escape) || is_mouse_button_pressed(MouseButton::Right) {
+        if is_mouse_button_pressed(MouseButton::Right)
+            || (self.selected_spell.is_some() && macroquad_toolkit::menu::take_escape())
+        {
             self.selected_spell = None;
             return Some(InteractionMode::None);
         }

@@ -8,7 +8,6 @@ pub enum UiAction {
     StartResearch(String),
     SaveGame,
     LoadGame,
-    TogglePause,
 
     // Cheats
     CheatAddGold(i32),

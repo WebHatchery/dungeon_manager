@@ -37,10 +37,13 @@ impl InputHandler {
                 // Loading is handled asynchronously in main loop
             }
             GamePhase::MainMenu => {
-                menus::handle_main_menu(selected_map_type, phase, game_data, save_available);
-            }
-            GamePhase::Settings => {
-                menus::handle_settings(phase, settings);
+                menus::handle_main_menu(
+                    selected_map_type,
+                    phase,
+                    game_data,
+                    settings,
+                    save_available,
+                );
             }
             GamePhase::MissionSelect(_) => {
                 menus::handle_mission_select(phase, game_data, settings);
@@ -67,7 +70,7 @@ impl InputHandler {
                         if begin_clicked
                             || is_key_pressed(KeyCode::Enter)
                             || is_key_pressed(KeyCode::Space)
-                            || is_key_pressed(KeyCode::Escape)
+                            || macroquad_toolkit::menu::take_escape()
                         {
                             state.tutorial.intro_dismissed = true;
                         }
@@ -90,7 +93,6 @@ impl InputHandler {
                         sidebar,
                         action_queue,
                         drag_selection,
-                        save_available,
                     ) {
                         *phase = GamePhase::MainMenu;
                     }

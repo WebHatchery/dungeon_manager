@@ -49,16 +49,6 @@ fn process_single_action(
     let mut result = ActionResult::default();
 
     match action {
-        UiAction::TogglePause => {
-            game_state.paused = !game_state.paused;
-            if game_state.paused {
-                result.new_mode = Some(InteractionMode::None);
-                result.deselect_entity = true;
-                result.deselect_room = true;
-                *selected_spell = None;
-            }
-        }
-
         UiAction::StartResearch(tech_id) => {
             game_state.player.start_research(tech_id);
         }

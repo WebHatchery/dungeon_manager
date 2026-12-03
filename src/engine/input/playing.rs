@@ -23,7 +23,7 @@ fn handle_slot_browser(state: &mut GameState) {
     };
     let purpose = browser.purpose;
 
-    if super::menus::clicked_slot_browser_back() || is_key_pressed(KeyCode::Escape) {
+    if super::menus::clicked_slot_browser_back() || macroquad_toolkit::menu::take_escape() {
         state.slot_browser = None;
         return;
     }
@@ -101,7 +101,6 @@ pub(super) fn handle_playing(
     sidebar: &mut Sidebar,
     action_queue: &mut ActionQueue,
     drag_selection: &mut DragSelection,
-    save_available: bool,
 ) -> bool {
     // Handle Game Over Input
     if state.game_over {
@@ -147,7 +146,7 @@ pub(super) fn handle_playing(
             }
         }
 
-        if is_key_pressed(KeyCode::Escape) {
+        if macroquad_toolkit::menu::take_escape() {
             return true; // Return to Main Menu
         }
         if !state.victory || !state.has_pending_campaign_mission(game_data) {
@@ -211,59 +210,15 @@ pub(super) fn handle_playing(
         return false;
     }
 
-    if is_key_pressed(KeyCode::Escape) {
-        action_queue.push(crate::ui::actions::UiAction::TogglePause);
-
-        // Clear selection logic remains here as Sidebar is UI-owned
-        *interaction_mode = InteractionMode::None;
-        sidebar.clear_selection();
-        drag_selection.cancel();
-    }
-
+    // The save/load browser (opened from the shared pause menu) owns input
+    // while it is up; closing it resumes the dungeon.
     if state.paused {
-        // The slot browser sits on top of the pause menu and swallows its
-        // input while open, so a click on a slot row cannot also land on the
-        // pause button underneath it.
         if state.slot_browser.is_some() {
             handle_slot_browser(state);
-            return false;
-        }
-
-        // Handle Pause Menu Input (rects shared with ui::menus)
-        let layout = crate::ui::menu_layout::pause_menu();
-        let mouse = mouse_position();
-        let mouse = vec2(mouse.0, mouse.1);
-        let clicked = |rect: macroquad::math::Rect| {
-            is_mouse_button_pressed(MouseButton::Left) && rect.contains(mouse)
-        };
-
-        if clicked(layout.resume) {
+        } else {
             state.paused = false;
         }
-
-        // Save and Load both open the browser rather than acting on the active
-        // slot. Reading every slot happens here, on the click, and never in a
-        // draw.
-        if clicked(layout.save) {
-            state.slot_browser = Some(SlotBrowser::open(SlotBrowserPurpose::Save));
-        }
-
-        if clicked(layout.load) && save_available {
-            state.slot_browser = Some(SlotBrowser::open(SlotBrowserPurpose::Load));
-        }
-
-        if clicked(layout.main_menu) {
-            return true;
-        }
-
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(exit) = layout.exit {
-            if clicked(exit) {
-                std::process::exit(0);
-            }
-        }
-
-        return false; // Skip normal game input when paused
+        return false;
     }
 
     // Camera controls
@@ -533,7 +488,9 @@ fn handle_mode_switching(
     if is_key_pressed(KeyCode::L) {
         *interaction_mode = InteractionMode::BuildRoom("library".to_string());
     }
-    if is_key_pressed(KeyCode::Escape) {
+    // Escape cancels a build/spell mode first; otherwise it is left for the
+    // shared pause menu.
+    if *interaction_mode != InteractionMode::None && macroquad_toolkit::menu::take_escape() {
         *interaction_mode = InteractionMode::None;
         sidebar.clear_selection();
         drag_selection.cancel();

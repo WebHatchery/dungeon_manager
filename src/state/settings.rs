@@ -1,4 +1,4 @@
-//! Persistent game settings (fullscreen, UI scale, difficulty)
+//! Persistent game settings: the shared toolkit settings plus difficulty
 //!
 //! Wraps the shared `macroquad_toolkit::settings::GameSettings` (fullscreen,
 //! UI text scale, audio/display flags) and adds dungeon_manager's
@@ -11,9 +11,6 @@ use serde::{Deserialize, Serialize};
 
 const GAME_NAME: &str = "dungeon_manager";
 const SETTINGS_KEY: &str = "settings";
-
-/// UI text scale steps cycled by the settings menu.
-pub const UI_SCALE_STEPS: &[f32] = &[0.8, 1.0, 1.25];
 
 /// Global game difficulty. Scales hero *threat* — how fast the surface's
 /// garrisons replenish and how often they launch waves — layered on top of each
@@ -77,21 +74,6 @@ impl GameSettings {
     /// Push the current settings into the window and UI systems.
     pub fn apply(&self) {
         self.base.apply_display();
-    }
-
-    pub fn toggle_fullscreen(&mut self) {
-        self.base.toggle_fullscreen();
-        self.save();
-    }
-
-    pub fn cycle_ui_text_scale(&mut self) {
-        let current = UI_SCALE_STEPS
-            .iter()
-            .position(|scale| (scale - self.base.ui_text_scale).abs() < 0.01)
-            .unwrap_or(1);
-        self.base.ui_text_scale = UI_SCALE_STEPS[(current + 1) % UI_SCALE_STEPS.len()];
-        self.apply();
-        self.save();
     }
 
     pub fn cycle_difficulty(&mut self) {

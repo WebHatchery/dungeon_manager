@@ -35,16 +35,3 @@ fn difficulty_cycles_and_scales_threat() {
     assert_eq!(Difficulty::Normal.next(), Difficulty::Hard);
     assert_eq!(Difficulty::Hard.next(), Difficulty::Easy);
 }
-
-#[test]
-fn ui_scale_cycles_through_steps() {
-    let mut settings = GameSettings::default();
-    // Note: cycle_ui_text_scale() also applies + saves settings, so exercise
-    // only the pure step selection here.
-    let current = UI_SCALE_STEPS
-        .iter()
-        .position(|scale| (scale - settings.base.ui_text_scale).abs() < 0.01)
-        .unwrap_or(1);
-    settings.base.ui_text_scale = UI_SCALE_STEPS[(current + 1) % UI_SCALE_STEPS.len()];
-    assert_eq!(settings.base.ui_text_scale, 1.25);
-}

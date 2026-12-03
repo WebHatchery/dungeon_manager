@@ -23,7 +23,7 @@ Keep the dungeon heart alive while growing a self-sustaining underground empire 
 - Tap the sidebar to select build, magic, minion, trap, and research actions, then tap a tile to apply them.
 - Tap Cancel, Unmark, or Slap above the sidebar for the common right-click actions.
 - Tap Begin Mission on the intro and Return to Menu after a defeat or final victory.
-- Space or Escape pauses; the pause menu also exposes Save, Load, and Main Menu.
+- Escape cancels the current build or spell mode, otherwise opens the shared pause menu: Resume, Settings, Save Game, Load Game, Exit to Menu and Exit Game. The title has Settings, Difficulty and Exit Game.
 - F5 quick-saves and F9 quick-loads the active slot; Settings can disable autosave.
 
 ## Current Scope

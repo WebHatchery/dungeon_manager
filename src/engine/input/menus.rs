@@ -63,7 +63,7 @@ pub(super) fn handle_load_game(phase: &mut GamePhase) {
         return;
     };
 
-    if clicked_slot_browser_back() || is_key_pressed(KeyCode::Escape) {
+    if clicked_slot_browser_back() || macroquad_toolkit::menu::take_escape() {
         *phase = GamePhase::MainMenu;
         return;
     }
@@ -103,6 +103,7 @@ pub(super) fn handle_main_menu(
     selected_map_type: &mut MapType,
     phase: &mut GamePhase,
     game_data: &mut Option<GameData>,
+    settings: &mut crate::state::settings::GameSettings,
     save_available: bool,
 ) {
     let layout = crate::ui::menu_layout::main_menu();
@@ -151,16 +152,17 @@ pub(super) fn handle_main_menu(
 
     // Settings
     if clicked(layout.settings) {
-        *phase = GamePhase::Settings;
+        macroquad_toolkit::menu::open_settings();
         return;
     }
 
-    // Exit Game (native only)
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(exit) = layout.exit {
-        if clicked(exit) {
-            std::process::exit(0);
-        }
+    if clicked(layout.difficulty) {
+        settings.cycle_difficulty();
+        return;
+    }
+
+    if clicked(layout.exit) {
+        macroquad_toolkit::menu::quit_game();
     }
 }
 
@@ -188,7 +190,9 @@ pub(super) fn handle_mission_select(
         is_mouse_button_pressed(MouseButton::Left) && rect.contains(mouse)
     };
 
-    if is_key_pressed(KeyCode::Escape) || clicked(crate::ui::menu_layout::mission_select_back()) {
+    if macroquad_toolkit::menu::take_escape()
+        || clicked(crate::ui::menu_layout::mission_select_back())
+    {
         *phase = GamePhase::MainMenu;
         return;
     }
@@ -236,7 +240,7 @@ pub(super) fn handle_skirmish_setup(
         is_mouse_button_pressed(MouseButton::Left) && rect.contains(mouse)
     };
 
-    if is_key_pressed(KeyCode::Escape) || clicked(layout.back) {
+    if macroquad_toolkit::menu::take_escape() || clicked(layout.back) {
         *phase = GamePhase::MainMenu;
         return;
     }
@@ -255,38 +259,5 @@ pub(super) fn handle_skirmish_setup(
             state.difficulty = settings.difficulty;
             *phase = GamePhase::Playing(state);
         }
-    }
-}
-
-pub(super) fn handle_settings(
-    phase: &mut GamePhase,
-    settings: &mut crate::state::settings::GameSettings,
-) {
-    let layout = crate::ui::menu_layout::settings_menu();
-    let mouse = mouse_position();
-    let mouse = vec2(mouse.0, mouse.1);
-    let clicked = |rect: macroquad::math::Rect| {
-        is_mouse_button_pressed(MouseButton::Left) && rect.contains(mouse)
-    };
-
-    if clicked(layout.fullscreen) {
-        settings.toggle_fullscreen();
-    }
-
-    if clicked(layout.ui_scale) {
-        settings.cycle_ui_text_scale();
-    }
-
-    if clicked(layout.difficulty) {
-        settings.cycle_difficulty();
-    }
-
-    if clicked(layout.autosave) {
-        settings.base.autosave_enabled = !settings.base.autosave_enabled;
-        settings.save();
-    }
-
-    if clicked(layout.back) || is_key_pressed(KeyCode::Escape) {
-        *phase = GamePhase::MainMenu;
     }
 }
