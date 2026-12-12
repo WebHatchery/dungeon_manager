@@ -66,3 +66,45 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   Correct any mismatch while preserving saved choices and smaller viewports.
   Repeat the hidden capture for `mainmenu` at 1920x1080, confirm the PNG
   dimensions and check Settings, gameplay layout and pointer alignment.
+
+## UI Simplification
+
+Use Carriage Run’s Routes screen as a composition reference. Give the current
+choice room, show one selection in depth and leave the artwork exposed.
+On dense views aim to cut roughly half the default facts and seven in ten
+ornaments. Make lighter cuts on sparse views. Preserve the art, palette,
+type, atmosphere, focus cues, danger signals and control sizes.
+
+These are design findings from source and selected snapshots in
+`docs/verification/`. Treat fit and input risks as checks pending live
+reproduction. For each task compare before and after at desktop and minimum
+size, including the embedded browser canvas. Try long translated labels and
+enlarged text. Verify selection, disclosure, dismissal and recovery by touch
+without hover. Reflow before shrinking anything. Leave options alone.
+
+### P1
+
+- [ ] **Dig, build, traps and magic** (`src/ui/sidebar_renderer.rs`, `src/ui/renderer.rs`, `src/ui/sidebar_renderer/magic.rs`, `src/ui/tooltips.rs`).
+  The bottom grid shows many unavailable items and mode prose. Replace boxed
+  descriptions with selectable tools in the active family. Show cost, shortage and
+  valid tiles for one tool. Keep Dig, cancel and minimap clear. Check seeded
+  simulation and locked tech.
+
+- [ ] **Raid and orders** (`src/ui/sidebar_renderer/minions.rs`, `src/ui/minimap.rs`, `src/ui/mission_objectives.rs`, `src/ui/notifications.rs`).
+  Remove duplicate mode strips and retire old alerts to inspection. Keep heart
+  danger, incoming wave, selected minion and Attack or Defend near the map. Test
+  pickup, drop and overlapping wave alerts.
+
+### P2
+
+- [ ] **Briefing, tutorial and outcome** (`src/ui/tutorial.rs`, `src/ui/menus.rs`, `src/ui/mission_objectives.rs`).
+  Replace nested story surrounds with one goal and proceed control over the
+  dungeon. Defer background and completed lessons. Retain failure reason and
+  retry. Check Dark Beginnings frozen and dismissed, then loss.
+
+### P3
+
+- [ ] **Title, skirmish and saves** (`src/ui/menus.rs`, `src/ui/menu_layout.rs`, `src/ui/slot_browser.rs`).
+  Keep the torchlit title clear. Remove subordinate button plates around setup
+  guidance and expand slot details only after selection. Keep difficulty and
+  launch together. Check autosave and empty slot.
